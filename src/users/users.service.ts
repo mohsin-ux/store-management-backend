@@ -16,7 +16,7 @@ export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createEmployee(createEmployeeDto: CreateEmployeeDto, storeId) {
-    const { name, email, password, roleName } = createEmployeeDto;
+    const { name, email, password, roleName, phone } = createEmployeeDto;
 
     // 1. Validate role
     const isRoleNameValid = Object.values(RoleName).find(
@@ -45,12 +45,17 @@ export class UsersService {
         email,
         password: hashedPassword,
         isSuperAdmin: false,
-        storeId,
+        store: {
+          connect: {
+            id: storeId,
+          },
+        },
         role: {
           connect: {
             name: roleName as RoleName,
           },
         },
+        phone,
       },
       select: {
         id: true,

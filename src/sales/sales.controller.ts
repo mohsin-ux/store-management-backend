@@ -48,6 +48,7 @@ export class SalesController {
   // ==================== GET ALL SALES ====================
   @Get()
   @Roles('ADMIN', 'SALESMAN', 'INVENTORY_MANAGER')
+  @UseGuards(AuthGuard, RolesGuard)
   @ApiOperation({ summary: 'Get all sales for the current store' })
   @ApiResponse({ status: 200, description: 'List of sales' })
   async findAll(@Req() req: Request) {
