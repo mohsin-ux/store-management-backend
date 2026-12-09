@@ -42,7 +42,7 @@ export class DashboardService {
   }
 
   // ==================== SALES TODAY ====================
-  async getSalesToday(storeId: string) {
+  async getSalesToday(store_id: string) {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
 
@@ -51,7 +51,7 @@ export class DashboardService {
 
     const agg = await this.prisma.sale.aggregate({
       where: {
-        storeId,
+        storeId: store_id,
         createdAt: { gte: startOfDay, lte: endOfDay },
       },
       _count: { id: true },
@@ -84,12 +84,13 @@ export class DashboardService {
   }
 
   // ==================== TOP PRODUCTS ====================
-  async getTopProducts(storeId: string, limit: number) {
+  async getTopProducts(store_id: string, limit: number) {
     // Group saleItem by product, sum quantity + subtotal, filter by store
     const grouped = await this.prisma.saleItem.groupBy({
       by: ['productId'],
       where: {
-        sale: { storeId },
+        // joins with "sales" table where ( sale.storeId = store_id )
+        sale: { storeId: store_id },
       },
       _sum: { quantity: true, subtotal: true },
       orderBy: { _sum: { quantity: 'desc' } },
@@ -105,7 +106,7 @@ export class DashboardService {
       select: { id: true, name: true, sku: true },
     });
 
-    const productMap = new Map(products.map((p) => [p.id, p]));
+    const productMap = new Map(products.map((product) => [product.id, product]));
 
     return grouped.map((g) => {
       const product = productMap.get(g.productId);

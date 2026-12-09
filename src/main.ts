@@ -12,7 +12,7 @@ async function bootstrap() {
   app.use(cookieParser());
 
   app.enableCors({
-    origin: ['http://localhost:5173', 'http://localhost:3000'], // POS + admin
+    origin: process.env.CORS_ORIGINS?.split(','),
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
     credentials: true, // Set to true if you are sending cookies or auth headers
   });
