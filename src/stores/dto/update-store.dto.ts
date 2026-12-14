@@ -2,6 +2,7 @@ import {
   IsString,
   IsOptional,
   IsPhoneNumber,
+  IsTimeZone,
   MinLength,
 } from 'class-validator';
 
@@ -30,4 +31,12 @@ export class UpdateStoreDto {
   @IsOptional()
   @IsString()
   address?: string;
+
+  /**
+   * Store IANA timezone
+   * example: Asia/Karachi
+   */
+  @IsOptional()
+  @IsTimeZone()
+  timezone?: string;
 }

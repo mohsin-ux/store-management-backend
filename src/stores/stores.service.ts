@@ -15,7 +15,7 @@ export class StoresService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createStore(dto: CreateStoreDto) {
-    const { name, phone, address, ownerName, ownerEmail, ownerPassword } = dto;
+    const { name, phone, address, timezone, ownerName, ownerEmail, ownerPassword } = dto;
 
     // 1. Check duplicate email
     const existingUser = await this.prisma.user.findUnique({
@@ -38,7 +38,7 @@ export class StoresService {
     // 3. Create store + owner atomically
     return this.prisma.$transaction(async (tx) => {
       const store = await tx.store.create({
-        data: { name, phone, address },
+        data: { name, phone, address, timezone },
       });
 
       const hashedPassword = await bcrypt.hash(ownerPassword, 10);
@@ -68,6 +68,7 @@ export class StoresService {
           name: store.name,
           phone: store.phone,
           address: store.address,
+          timezone: store.timezone,
         },
         owner,
       };

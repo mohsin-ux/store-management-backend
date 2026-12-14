@@ -1,4 +1,11 @@
-import { IsEmail, IsString, MinLength, IsPhoneNumber } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  MinLength,
+  IsPhoneNumber,
+  IsOptional,
+  IsTimeZone,
+} from 'class-validator';
 
 export class CreateStoreDto {
   /**
@@ -45,4 +52,12 @@ export class CreateStoreDto {
   @IsString()
   @MinLength(6, { message: 'Password must be at least 6 characters' })
   ownerPassword: string;
+
+  /**
+   * Store IANA timezone
+   * example: Asia/Karachi
+   */
+  @IsOptional()
+  @IsTimeZone()
+  timezone?: string;
 }

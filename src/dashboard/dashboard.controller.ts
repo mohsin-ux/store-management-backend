@@ -1,4 +1,12 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -8,6 +16,8 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { DashboardService } from './dashboard.service';
+import { ReportQueryDto } from './dto/report-query.dto';
+import { SetTargetDto } from './dto/set-target.dto';
 import { AuthGuard } from 'src/common/guards/auth.guard';
 import { RolesGuard } from 'src/common/guards/roles.guard';
 import { Roles } from 'src/common/decorators/roles.decorator';
@@ -38,6 +48,40 @@ export class DashboardController {
   getSalesToday(@Req() req: Request) {
     const user = req.user as any;
     return this.dashboardService.getSalesToday(user.storeId);
+  }
+
+  // ==================== SALES REPORT (DAILY / MONTHLY) ====================
+  @Get('report')
+  @Roles(RoleName.ADMIN)
+  @ApiOperation({
+    summary: 'Revenue, items sold and profit grouped by day or month',
+  })
+  @ApiQuery({ name: 'granularity', required: false, enum: ['day', 'month'] })
+  @ApiQuery({ name: 'from', required: false, example: '2026-11-01' })
+  @ApiQuery({ name: 'to', required: false, example: '2026-12-10' })
+  @ApiResponse({ status: 200, description: 'Sales report' })
+  getReport(@Req() req: Request, @Query() query: ReportQueryDto) {
+    const user = req.user as any;
+    return this.dashboardService.getReport(user.storeId, query);
+  }
+
+  // ==================== MONTHLY TARGET ====================
+  @Get('target')
+  @Roles(RoleName.ADMIN)
+  @ApiOperation({ summary: 'Current month target with progress' })
+  @ApiResponse({ status: 200, description: 'Monthly target progress' })
+  getTarget(@Req() req: Request) {
+    const user = req.user as any;
+    return this.dashboardService.getTarget(user.storeId);
+  }
+
+  @Put('target')
+  @Roles(RoleName.ADMIN)
+  @ApiOperation({ summary: 'Set the current month target' })
+  @ApiResponse({ status: 200, description: 'Target updated' })
+  setTarget(@Req() req: Request, @Body() dto: SetTargetDto) {
+    const user = req.user as any;
+    return this.dashboardService.setTarget(user.storeId, dto.target);
   }
 
   // ==================== LOW STOCK ====================

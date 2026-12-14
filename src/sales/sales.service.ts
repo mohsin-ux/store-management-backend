@@ -12,7 +12,7 @@ export class SalesService {
   constructor(private readonly prisma: PrismaService) {}
 
   // ==================== CREATE SALE (TRANSACTION) ====================
-  async createSale(dto: CreateSaleDto, userId: string, storeId: string) {
+  async createSale(saleData: CreateSaleDto, userId: string, storeId: string) {
     return this.prisma.$transaction(async (tx) => {
       let totalAmount = 0;
       let totalQuantity = 0;
@@ -20,11 +20,12 @@ export class SalesService {
         productId: string;
         quantity: number;
         unitPrice: number;
+        unitCost: number;
         subtotal: number;
       }[] = [];
 
       // 1. Process each item
-      for (const item of dto.items) {
+      for (const item of saleData.items) {
         // 1a. Find product (id + storeId for multi-tenant safety)
         const product = await tx.product.findFirst({
           where: {
@@ -56,8 +57,9 @@ export class SalesService {
           },
         });
 
-        // 1d. Calculate subtotal (snapshot price at sale time)
+        // 1d. Calculate subtotal (snapshot prices at sale time)
         const unitPrice = Number(product.salePrice);
+        const unitCost = Number(product.costPrice);
         const subtotal = unitPrice * item.quantity;
 
         totalAmount += subtotal;
@@ -67,6 +69,7 @@ export class SalesService {
           productId: product.id,
           quantity: item.quantity,
           unitPrice,
+          unitCost,
           subtotal,
         });
       }

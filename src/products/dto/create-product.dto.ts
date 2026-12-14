@@ -33,4 +33,14 @@ export class CreateProductDto {
   @IsInt()
   @Min(0)
   stockQuantity: number;
+
+  @ApiProperty({
+    description: 'The cost price of the product (used to calculate profit)',
+    example: 70,
+    required: false,
+  })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  costPrice?: number;
 }
