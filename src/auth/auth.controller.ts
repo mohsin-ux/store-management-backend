@@ -13,6 +13,7 @@ import {
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -56,6 +57,31 @@ export class AuthController {
     });
 
     return { user }; // ❌ no tokens in body
+  }
+
+  //========== api for changing own password ============
+  @Post('change-password')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Change own password (logged-in user)' })
+  @ApiResponse({
+    status: 201,
+    description: 'Password changed, all sessions revoked',
+  })
+  @ApiResponse({ status: 401, description: 'Current password is incorrect' })
+  async changePassword(
+    @Req() req: Request,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = req.user as any;
+    const result = await this.authService.changePassword(user.id, dto);
+
+    // Refresh tokens are revoked — drop the cookies too
+    res.clearCookie('accessToken', { path: '/' });
+    res.clearCookie('refreshToken', { path: '/auth/refresh' });
+
+    return result;
   }
 
   //========== api for getting logged-in user info ============

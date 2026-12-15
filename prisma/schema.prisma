@@ -59,6 +59,7 @@ model user {
   sales         sale[]
   refreshTokens refresh_token[]
   isSuperAdmin  Boolean         @default(false)
+  mustChangePassword Boolean    @default(false)
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 

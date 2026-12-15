@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
@@ -6,6 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 
@@ -44,11 +46,48 @@ export class AuthService {
     const refreshToken = await this.signRefreshToken(user.id, user.email);
     // const  {password, ...responseUser}= user
 
+    // 4. Never leak the password hash
+    const { password: _password, ...safeUser } = user;
+
     return {
       access_token: accessToken,
       refresh_token: refreshToken,
-      user
+      user: safeUser,
     };
+  }
+
+  // ==================== CHANGE OWN PASSWORD ====================
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const isValid = await bcrypt.compare(dto.currentPassword, user.password);
+    if (!isValid) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException(
+        'New password must be different from the current password',
+      );
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword, mustChangePassword: false },
+    });
+
+    // Force logout on every device
+    await this.prisma.refresh_token.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    return { message: 'Password changed. Please log in again.' };
   }
 
   // ==================== GET LOGGED IN USER INFO ====================
@@ -142,6 +181,7 @@ export class AuthService {
       role: user.role?.name,
       storeId: user.storeId,
       isSuperAdmin: user.isSuperAdmin,
+      mustChangePassword: user.mustChangePassword,
     };
   }
 

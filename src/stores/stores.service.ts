@@ -127,6 +127,42 @@ export class StoresService {
     });
   }
 
+  // ==================== RESET OWNER PASSWORD ====================
+  async resetOwnerPassword(storeId: string, newPassword: string) {
+    // 1. Store must exist
+    const store = await this.prisma.store.findUnique({
+      where: { id: storeId },
+      select: { id: true },
+    });
+    if (!store) {
+      throw new NotFoundException('Store not found');
+    }
+
+    // 2. Find the owner (the store's ADMIN)
+    const owner = await this.prisma.user.findFirst({
+      where: { storeId, role: { name: RoleName.ADMIN } },
+      select: { id: true },
+    });
+    if (!owner) {
+      throw new NotFoundException('Store owner not found');
+    }
+
+    // 3. Hash and save, forcing a password change on next login
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await this.prisma.user.update({
+      where: { id: owner.id },
+      data: { password: hashedPassword, mustChangePassword: true },
+    });
+
+    // 4. Force logout on every device
+    await this.prisma.refresh_token.updateMany({
+      where: { userId: owner.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    return { message: 'Owner password reset successfully' };
+  }
+
   // ==================== REMOVE ====================
   async remove(id: string) {
     const store = await this.prisma.store.findUnique({ where: { id } });

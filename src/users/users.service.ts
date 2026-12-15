@@ -144,6 +144,44 @@ export class UsersService {
     });
   }
 
+  // ==================== RESET EMPLOYEE PASSWORD ====================
+  async resetEmployeePassword(id: string, storeId: string, newPassword: string) {
+    // 1. Load by id first so super admins get 403, not 404
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      include: { role: true },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    // 2. Prevent resetting a super admin (403, not 404, even though it has no store)
+    if (user.isSuperAdmin) {
+      throw new ForbiddenException('Cannot reset super admin');
+    }
+    if (user.storeId !== storeId) {
+      throw new NotFoundException('User not found');
+    }
+    if (user.role?.name === RoleName.ADMIN) {
+      throw new ForbiddenException('Cannot reset the store owner password');
+    }
+
+    // 3. Hash and save, forcing a password change on next login
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await this.prisma.user.update({
+      where: { id },
+      data: { password: hashedPassword, mustChangePassword: true },
+    });
+
+    // 4. Force logout on every device
+    await this.prisma.refresh_token.updateMany({
+      where: { userId: id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    return { message: 'Employee password reset successfully' };
+  }
+
   // ==================== REMOVE ====================
   async remove(id: string, storeId: string) {
     // 1. Verify user exists in this store

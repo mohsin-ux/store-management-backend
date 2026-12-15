@@ -14,6 +14,7 @@ import type { Request } from 'express';
 import { UsersService } from './users.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { ResetPasswordDto } from 'src/common/dto/reset-password.dto';
 import { AuthGuard } from 'src/common/guards/auth.guard';
 import { RolesGuard } from 'src/common/guards/roles.guard';
 import { Roles } from 'src/common/decorators/roles.decorator';
@@ -49,6 +50,21 @@ export class UsersController {
   findOne(@Param('id') id: string, @Req() req: Request) {
     const user = req.user as any;
     return this.usersService.findOne(id, user.storeId);
+  }
+
+  @Patch(':id/reset-password')
+  @ApiOperation({ summary: 'Reset an employee password (Store Admin only)' })
+  resetPassword(
+    @Param('id') id: string,
+    @Body() dto: ResetPasswordDto,
+    @Req() req: Request,
+  ) {
+    const user = req.user as any;
+    return this.usersService.resetEmployeePassword(
+      id,
+      user.storeId,
+      dto.newPassword,
+    );
   }
 
   @Patch(':id')

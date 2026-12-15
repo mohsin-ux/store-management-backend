@@ -17,6 +17,7 @@ import {
 import { StoresService } from './stores.service';
 import { CreateStoreDto } from './dto/create-store.dto';
 import { UpdateStoreDto } from './dto/update-store.dto';
+import { ResetPasswordDto } from 'src/common/dto/reset-password.dto';
 import { AuthGuard } from 'src/common/guards/auth.guard';
 import { SuperAdminGuard } from 'src/common/guards/super-admin.guard';
 
@@ -49,6 +50,15 @@ export class StoresController {
   @ApiResponse({ status: 404, description: 'Store not found' })
   findOne(@Param('id') id: string) {
     return this.storesService.findOne(id);
+  }
+
+  @Patch(':id/owner/reset-password')
+  @ApiOperation({ summary: 'Reset the store owner password (Super Admin only)' })
+  @ApiResponse({ status: 200, description: 'Owner password reset' })
+  @ApiResponse({ status: 404, description: 'Store or owner not found' })
+  @ApiResponse({ status: 403, description: 'Super Admin only' })
+  resetOwnerPassword(@Param('id') id: string, @Body() dto: ResetPasswordDto) {
+    return this.storesService.resetOwnerPassword(id, dto.newPassword);
   }
 
   @Patch(':id')
