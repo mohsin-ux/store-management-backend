@@ -1,5 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsString, MinLength } from 'class-validator';
 
 export class LoginDto {
   /**
@@ -16,4 +15,11 @@ export class LoginDto {
   @IsString()
   @MinLength(6, { message: 'Password must be at least 6 characters' })
   password: string;
+
+  /**
+   * Which frontend app is logging in
+   * example: pos
+   */
+  @IsIn(['dashboard', 'pos'], { message: 'client must be dashboard or pos' })
+  client: 'dashboard' | 'pos';
 }

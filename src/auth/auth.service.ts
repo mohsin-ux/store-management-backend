@@ -8,6 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { RoleName } from 'generated/prisma/enums';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 
@@ -20,7 +21,7 @@ export class AuthService {
 
   // ==================== LOGIN USER ====================
   async login(loginUserDto: LoginDto) {
-    const { email, password } = loginUserDto;
+    const { email, password, client } = loginUserDto;
 
     // 1. Check if user exists
     const user = await this.prisma.user.findUnique({
@@ -41,12 +42,27 @@ export class AuthService {
       throw new UnauthorizedException('Invalid password');
     }
 
-    // 3. Generate tokens
+    // 3. Access rules per client app
+    // Super Admin cannot use either store app
+    if (user.isSuperAdmin) {
+      throw new ForbiddenException(
+        'Super Admin must use the platform panel, not POS or Dashboard',
+      );
+    }
+
+    // Dashboard is for the store owner (ADMIN) only
+    if (client === 'dashboard' && user.role?.name !== RoleName.ADMIN) {
+      throw new ForbiddenException(
+        'Only the store owner can access the dashboard',
+      );
+    }
+
+    // 4. Generate tokens
     const accessToken = await this.signAccessToken(user.id, user.email);
     const refreshToken = await this.signRefreshToken(user.id, user.email);
     // const  {password, ...responseUser}= user
 
-    // 4. Never leak the password hash
+    // 5. Never leak the password hash
     const { password: _password, ...safeUser } = user;
 
     return {
