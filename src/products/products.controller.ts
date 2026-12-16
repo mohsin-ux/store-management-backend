@@ -25,7 +25,7 @@ export class ProductsController {
   // In controller
   @Post()
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
+  // @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
   @ApiBearerAuth()
   async createProduct(@Body() dto: CreateProductDto, @Req() req: any) {
     const storeId = (req.user as any).storeId; // ← From JWT
@@ -34,7 +34,7 @@ export class ProductsController {
 
   @Get()
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
+  // @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
   @ApiBearerAuth()
   async findAll(@Req() req: any) {
     const storeId = (req.user as any).storeId; // ← From JWT
@@ -43,7 +43,7 @@ export class ProductsController {
 
   @Get(':id')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
+  // @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
   @ApiBearerAuth()
   async findOne(@Param('id') id: string, @Req() req: any) {
     const storeId = (req.user as any).storeId; // ← From JWT
@@ -52,7 +52,7 @@ export class ProductsController {
 
   @Patch(':id')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
+  // @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
   @ApiBearerAuth()
   update(
     @Param('id') id: string,
@@ -65,7 +65,7 @@ export class ProductsController {
 
   @Delete(':id')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
+  // @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
   @ApiBearerAuth()
   remove(@Param('id') id: string, @Req() req: any) {
     const storeId = (req.user as any).storeId; // ← From JWT

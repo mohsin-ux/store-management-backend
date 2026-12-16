@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -9,14 +10,18 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { RoleName } from 'generated/prisma/enums';
+import { MailService } from 'src/common/mail/mail.service';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
   ) {}
 
   // ==================== LOGIN USER ====================
@@ -70,6 +75,81 @@ export class AuthService {
       refresh_token: refreshToken,
       user: safeUser,
     };
+  }
+
+  // ==================== FORGOT PASSWORD (EMAIL RESET LINK) ====================
+  async forgotPassword(email: string) {
+    
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      include: { role: true },
+    });
+    debugger;
+
+
+    // Only store owners and super admin can reset via email
+    const eligible =
+      user && (user.isSuperAdmin || user.role?.name === RoleName.ADMIN);
+
+    if (user) {
+      const token = randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+      /** store temperary token to database */
+      await this.prisma.passwordResetToken.create({
+        data: { token, userId: user.id, expiresAt },
+      });
+      
+      /**sends male to email */
+      const link = `${process.env.FRONTEND_RESET_URL}?token=${token}`;
+      try {
+        await this.mailService.sendPasswordReset(user.email, link);
+
+      } catch (err) {
+        this.logger.error('Failed to send reset email', err);
+      }
+    }
+
+    // Same response whether the account exists, is an employee, or is unknown
+    return {
+      message: 'If an eligible account exists, a reset link has been sent.',
+    };
+  }
+
+  // ==================== RESET PASSWORD WITH EMAIL TOKEN ====================
+  async resetPassword(token: string, newPassword: string) {
+    /**getting token record form database */
+    const record = await this.prisma.passwordResetToken.findUnique({
+      where: { token },
+    });
+
+    if (!record || record.usedAt || record.expiresAt < new Date()) {
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await this.prisma.$transaction([
+      /**update user's password */
+      this.prisma.user.update({
+        where: { id: record.userId },
+        data: { password: hashedPassword, mustChangePassword: false },
+      }),
+
+      /**update temporary token in database */
+      this.prisma.passwordResetToken.update({
+        where: { id: record.id },
+        data: { usedAt: new Date() },
+      }),
+
+      /** forcely expire the refresh token */
+      this.prisma.refresh_token.updateMany({
+        where: { userId: record.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    return { message: 'Password reset successfully. Please log in.' };
   }
 
   // ==================== CHANGE OWN PASSWORD ====================

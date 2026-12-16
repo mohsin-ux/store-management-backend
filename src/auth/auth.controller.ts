@@ -14,6 +14,8 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -57,6 +59,26 @@ export class AuthController {
     });
 
     return { user }; // ❌ no tokens in body
+  }
+
+  //========== api for requesting a password reset email ============
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Request a password reset email' })
+  @ApiResponse({
+    status: 201,
+    description: 'Same response whether the account exists or not',
+  })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto.email);
+  }
+
+  //========== api for resetting password with the emailed token ============
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Reset password with token from email' })
+  @ApiResponse({ status: 201, description: 'Password reset, all sessions revoked' })
+  @ApiResponse({ status: 400, description: 'Invalid or expired reset token' })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto.token, dto.newPassword);
   }
 
   //========== api for changing own password ============
