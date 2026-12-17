@@ -1,9 +1,9 @@
 import {
-  BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { CreateProductDto } from './dto/create-product.dto';
+import { CreateProductsDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 
@@ -11,29 +11,47 @@ import { PrismaService } from 'src/prisma/prisma.service';
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createProductDto: CreateProductDto, storeId: string) {
-    const { sku, ...data } = createProductDto;
-
-    // sku is optional, so only check for duplicates when one was provided
-    if (sku) {
-      const product = await this.prisma.product.findFirst({
-        where: { sku, storeId },
-      });
-
-      if (product) {
-        throw new BadRequestException('Product already exists');
+  async createProducts(dto: CreateProductsDto, storeId: string) {
+    // 1. Check duplicate SKUs inside the request
+    const seen = new Set<string>();
+    for (const p of dto.products) {
+      if (p.sku) {
+        if (seen.has(p.sku)) {
+          throw new ConflictException(`Duplicate SKU in request: ${p.sku}`);
+        }
+        seen.add(p.sku);
       }
     }
 
-    return this.prisma.product.create({
-      // storeId comes from the caller (JWT / route), never from the body
-      data: { ...data, sku, storeId },
-    });
+    // 2. Check SKUs against DB (sku is globally unique)
+    const skus = dto.products.map((p) => p.sku).filter(Boolean) as string[];
+    if (skus.length) {
+      const existing = await this.prisma.product.findMany({
+        where: { sku: { in: skus } },
+        select: { sku: true },
+      });
+      if (existing.length) {
+        throw new ConflictException(
+          `SKU already exists: ${existing.map((e) => e.sku).join(', ')}`,
+        );
+      }
+    }
+
+    // 3. Create all in a transaction — all or nothing
+    return this.prisma.$transaction(
+      dto.products.map((p) =>
+        this.prisma.product.create({
+          // storeId comes from the caller (JWT), never from the body
+          data: { ...p, storeId },
+        }),
+      ),
+    );
   }
 
   async findAll(storeId: string) {
     return this.prisma.product.findMany({
       where: { storeId },
+      orderBy: { createdAt: 'desc' }, // latest first
     });
   }
 

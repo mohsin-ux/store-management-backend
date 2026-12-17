@@ -1,5 +1,16 @@
-import { IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
-import { ApiProperty } from "@nestjs/swagger";
+import { Type } from 'class-transformer';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateProductDto {
   @ApiProperty({
@@ -13,6 +24,7 @@ export class CreateProductDto {
   @ApiProperty({
     description: 'The SKU of the product',
     example: '1234567890',
+    required: false,
   })
   @IsString()
   @IsOptional()
@@ -43,4 +55,17 @@ export class CreateProductDto {
   @Min(0)
   @IsOptional()
   costPrice?: number;
+}
+
+export class CreateProductsDto {
+  @ApiProperty({
+    description: 'List of products to create',
+    type: [CreateProductDto],
+    example: [{ name: 'iPhone', salePrice: 999, stockQuantity: 10 }],
+  })
+  @IsArray()
+  @ArrayMinSize(1, { message: 'At least one product is required' })
+  @ValidateNested({ each: true })
+  @Type(() => CreateProductDto)
+  products: CreateProductDto[];
 }

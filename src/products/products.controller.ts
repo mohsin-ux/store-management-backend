@@ -10,13 +10,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ProductsService } from './products.service';
-import { CreateProductDto } from './dto/create-product.dto';
+import type { Request } from 'express';
+import { CreateProductsDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
 import { RolesGuard } from 'src/common/guards/roles.guard';
 import { RoleName } from '../../generated/prisma/client';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 
 @Controller('products')
 export class ProductsController {
@@ -25,11 +26,12 @@ export class ProductsController {
   // In controller
   @Post()
   @UseGuards(AuthGuard, RolesGuard)
-  // @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
+  @Roles(RoleName.ADMIN, RoleName.INVENTORY_MANAGER)
   @ApiBearerAuth()
-  async createProduct(@Body() dto: CreateProductDto, @Req() req: any) {
-    const storeId = (req.user as any).storeId; // ← From JWT
-    return this.productsService.create(dto, storeId);
+  @ApiOperation({ summary: 'Create one or many products' })
+  create(@Body() dto: CreateProductsDto, @Req() req: Request) {
+    const user = req.user as any;
+    return this.productsService.createProducts(dto, user.storeId);
   }
 
   @Get()
