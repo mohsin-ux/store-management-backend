@@ -55,7 +55,7 @@ export class AuthService {
       );
     }
 
-    // Dashboard is for the store owner (ADMIN) only
+    // Allow admin dashboard for the store owner (ADMIN) only
     if (client === 'dashboard' && user.role?.name !== RoleName.ADMIN) {
       throw new ForbiddenException(
         'Only the store owner can access the dashboard',
