@@ -55,10 +55,17 @@ export class AuthService {
       );
     }
 
-    // Allow admin dashboard for the store owner (ADMIN) only
-    if (client === 'dashboard' && user.role?.name !== RoleName.ADMIN) {
+    // Dashboard is for the store owner (ADMIN) and inventory managers
+    const dashboardRoles: string[] = [
+      RoleName.ADMIN,
+      RoleName.INVENTORY_MANAGER,
+    ];
+    if (
+      client === 'dashboard' &&
+      !dashboardRoles.includes(user.role?.name ?? '')
+    ) {
       throw new ForbiddenException(
-        'Only the store owner can access the dashboard',
+        'Only the store owner or inventory manager can access the dashboard',
       );
     }
 
@@ -79,13 +86,10 @@ export class AuthService {
 
   // ==================== FORGOT PASSWORD (EMAIL RESET LINK) ====================
   async forgotPassword(email: string) {
-    
     const user = await this.prisma.user.findUnique({
       where: { email },
       include: { role: true },
     });
-    debugger;
-
 
     // Only store owners and super admin can reset via email
     const eligible =
@@ -99,12 +103,11 @@ export class AuthService {
       await this.prisma.passwordResetToken.create({
         data: { token, userId: user.id, expiresAt },
       });
-      
+
       /**sends male to email */
       const link = `${process.env.FRONTEND_RESET_URL}?token=${token}`;
       try {
         await this.mailService.sendPasswordReset(user.email, link);
-
       } catch (err) {
         this.logger.error('Failed to send reset email', err);
       }
