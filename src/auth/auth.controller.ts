@@ -5,6 +5,8 @@ import {
   Get,
   BadRequestException,
   Delete,
+  HttpCode,
+  HttpStatus,
   UseGuards,
   Req,
   Res,
@@ -13,6 +15,7 @@ import {
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { SuperAdminLoginDto } from './dto/super-admin-login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -59,6 +62,16 @@ export class AuthController {
     });
 
     return { user }; // ❌ no tokens in body
+  }
+
+  //========== api for super admin login (platform only) ============
+  @Post('superadmin/login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Super Admin login (platform only)' })
+  @ApiResponse({ status: 200, description: 'Returns access token' })
+  @ApiResponse({ status: 401, description: 'Invalid credentials' })
+  superAdminLogin(@Body() dto: SuperAdminLoginDto) {
+    return this.authService.superAdminLogin(dto);
   }
 
   //========== api for requesting a password reset email ============

@@ -7,6 +7,7 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
+    seed: 'tsx prisma/seeds/01-roles.seed.ts && tsx prisma/seeds/02-super-admin.seed.ts',
   },
   datasource: {
     url: process.env['DATABASE_URL'],

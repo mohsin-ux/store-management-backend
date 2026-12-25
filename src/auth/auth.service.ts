@@ -8,6 +8,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { SuperAdminLoginDto } from './dto/super-admin-login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { RoleName } from 'generated/prisma/enums';
 import { MailService } from 'src/common/mail/mail.service';
@@ -81,6 +82,36 @@ export class AuthService {
       access_token: accessToken,
       refresh_token: refreshToken,
       user: safeUser,
+    };
+  }
+
+  // ==================== SUPER ADMIN LOGIN (PLATFORM) ====================
+  async superAdminLogin(dto: SuperAdminLoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      include: { role: true },
+    });
+
+    // Must exist AND be super admin
+    if (!user || !user.isSuperAdmin) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const isPasswordValid = await bcrypt.compare(dto.password, user.password);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const accessToken = await this.signAccessToken(user.id, user.email);
+
+    return {
+      accessToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        isSuperAdmin: true,
+      },
     };
   }
 
