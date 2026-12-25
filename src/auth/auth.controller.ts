@@ -44,19 +44,21 @@ export class AuthController {
     const { access_token, refresh_token, user } =
       await this.authService.login(dto);
 
+    const isProd = process.env.NODE_ENV === 'production';
+
     // Access token cookie — 15 min
     res.cookie('accessToken', access_token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: isProd,
+      sameSite: isProd ? 'none' : 'lax',
       maxAge: 15 * 60 * 1000,
     });
 
     // Refresh token cookie — 7 days, only sent to /auth/refresh
     res.cookie('refreshToken', refresh_token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: isProd,
+      sameSite: isProd ? 'none' : 'lax',
       path: '/auth/refresh',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
@@ -88,7 +90,10 @@ export class AuthController {
   //========== api for resetting password with the emailed token ============
   @Post('reset-password')
   @ApiOperation({ summary: 'Reset password with token from email' })
-  @ApiResponse({ status: 201, description: 'Password reset, all sessions revoked' })
+  @ApiResponse({
+    status: 201,
+    description: 'Password reset, all sessions revoked',
+  })
   @ApiResponse({ status: 400, description: 'Invalid or expired reset token' })
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.newPassword);
